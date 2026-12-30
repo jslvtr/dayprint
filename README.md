@@ -1,6 +1,6 @@
 # Dayprint
 
-Dayprint is an iPhone photo journal for iOS 18 and later. Save one photo per calendar day. Open **Journal** to add today’s photo, or tap the calendar to choose another day. Open **History** to see saved days from newest to oldest. To share several days, tap **Select**, choose the photos, then tap **Share JPEGs**.
+Dayprint is an iPhone photo journal for iOS 18 and later. Save one photo per calendar day. Open **Journal** to add today’s photo, swipe the print left for the next day or right for the previous day, or tap the calendar to choose a date. Open **History** to see saved days from newest to oldest. To share several days, tap **Select**, choose the photos, then tap **Share JPEGs**.
 
 Dayprint keeps a full-resolution copy of the file delivered by Photos in its own storage. The app displays smaller previews and exports JPEGs at the source pixel dimensions, one per selected day, with filenames like `2026-12-28.jpg`. Replacing a photo updates the saved copy for that day. Deleting Dayprint from the device also deletes the local journal.
 
