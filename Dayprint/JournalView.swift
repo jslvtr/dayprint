@@ -8,6 +8,7 @@ struct JournalView: View {
     @State private var model = JournalModel()
     @State private var tab = Tab.journal
     @State private var day = JournalDay.today
+    @State private var pagerPosition = ScrollPosition()
     @State private var followsToday = true
     @State private var pickerItem: PhotosPickerItem?
     @State private var pickingDate = false
@@ -133,6 +134,38 @@ struct JournalView: View {
                 .accessibilityLabel("Choose date")
             }
 
+            if model.loading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 280)
+            } else {
+                dayPager
+                if entry != nil {
+                    HStack(alignment: .center, spacing: 12) {
+                        photoPicker {
+                            actionLabel("Replace photo", icon: "arrow.trianglehead.clockwise")
+                        }
+                        Menu {
+                            Button("Remove photo", systemImage: "trash", role: .destructive) {
+                                removingPhoto = true
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .font(.title3.weight(.bold))
+                                .frame(width: 50, height: 50)
+                                .background(Paper.card, in: Circle())
+                                .overlay(Circle().strokeBorder(Paper.ink, lineWidth: 1))
+                        }
+                        .tint(Paper.ink)
+                        .disabled(model.working)
+                        .accessibilityLabel("Photo actions")
+                    }
+                } else {
+                    photoPicker {
+                        actionLabel("Add photo", icon: "plus")
+                    }
+                }
+            }
+
             if !followsToday {
                 Button {
                     open(.today)
@@ -143,65 +176,78 @@ struct JournalView: View {
                         .contentShape(Rectangle())
                 }
             }
+        }
+    }
 
-            if model.loading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: 280)
-            } else if let entry {
-                Button { detail = entry } label: {
-                    printFrame(day: entry.day) {
-                        PhotoPreview(entry: entry, maxPixelSize: 1400)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("View photo")
-                HStack(alignment: .center, spacing: 12) {
-                    photoPicker {
-                        actionLabel("Replace photo", icon: "arrow.trianglehead.clockwise")
-                    }
-                    Menu {
-                        Button("Remove photo", systemImage: "trash", role: .destructive) {
-                            removingPhoto = true
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.title3.weight(.bold))
-                            .frame(width: 50, height: 50)
-                            .background(Paper.card, in: Circle())
-                            .overlay(Circle().strokeBorder(Paper.ink, lineWidth: 1))
-                    }
-                    .tint(Paper.ink)
-                    .disabled(model.working)
-                    .accessibilityLabel("Photo actions")
-                }
-            } else {
-                photoPicker { [day] in
-                    printFrame(day: day) {
-                        ZStack {
-                            Paper.olive
-                            RoundedRectangle(cornerRadius: 2)
-                                .strokeBorder(Paper.moss.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [5, 5]))
-                                .padding(13)
-                            VStack(spacing: 12) {
-                                Image(systemName: "photo")
-                                    .font(.system(size: 38, weight: .light))
-                                    .accessibilityHidden(true)
-                                Text("No photo yet")
-                                    .font(.system(.title2, design: .serif, weight: .bold))
-                            }
-                            .foregroundStyle(Paper.moss)
-                        }
-                    }
-                    .contentShape(Rectangle())
-                    .rotationEffect(.degrees(-1.5))
-                }
-                .padding(.horizontal, 4)
-                .accessibilityLabel("No photo yet. Add photo")
-                photoPicker {
-                    actionLabel("Add photo", icon: "plus")
+    private var dayPager: some View {
+        // Keep adjacent prints loaded and preserve their identities as the window moves.
+        let days = (-1...1).compactMap { offset in
+            JournalDay.calendar.date(byAdding: .day, value: offset, to: day.date).map(JournalDay.init)
+        }
+        return ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(days) { date in
+                    dayPrint(date)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 16)
+                        .containerRelativeFrame(.horizontal)
                 }
             }
+        }
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(.paging)
+        .defaultScrollAnchor(.center)
+        .scrollPosition($pagerPosition)
+        .onScrollPhaseChange { _, phase, context in
+            guard phase == .idle else { return }
+            let geometry = context.geometry
+            let width = geometry.containerSize.width
+            guard width > 0 else { return }
+            let page = Int((geometry.contentOffset.x / width).rounded())
+            guard days.indices.contains(page), days[page] != day else { return }
+
+            // The selected print becomes the middle page in the same update.
+            open(days[page])
+            pagerPosition.scrollTo(x: width)
+        }
+        .padding(.horizontal, -24)
+        .padding(.vertical, -16)
+    }
+
+    @ViewBuilder
+    private func dayPrint(_ date: JournalDay) -> some View {
+        if let entry = model.entries.first(where: { $0.day == date }) {
+            Button { detail = entry } label: {
+                printFrame(day: entry.day) {
+                    PhotoPreview(entry: entry, maxPixelSize: 1400)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("View photo")
+        } else {
+            photoPicker {
+                printFrame(day: date) {
+                    ZStack {
+                        Paper.olive
+                        RoundedRectangle(cornerRadius: 2)
+                            .strokeBorder(Paper.moss.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [5, 5]))
+                            .padding(13)
+                        VStack(spacing: 12) {
+                            Image(systemName: "photo")
+                                .font(.system(size: 38, weight: .light))
+                                .accessibilityHidden(true)
+                            Text("No photo yet")
+                                .font(.system(.title2, design: .serif, weight: .bold))
+                        }
+                        .foregroundStyle(Paper.moss)
+                    }
+                }
+                .contentShape(Rectangle())
+                .rotationEffect(.degrees(-1.5))
+            }
+            .padding(.horizontal, 4)
+            .accessibilityLabel("No photo yet. Add photo")
         }
     }
 
