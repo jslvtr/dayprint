@@ -112,17 +112,11 @@ struct JournalView: View {
     private var journal: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(day == .today ? "Today" : day.date.formatted(.dateTime.weekday(.wide)))
-                        .font(Paper.heading(titleSize))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.48)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(day.date.formatted(.dateTime.day().month(.wide).year()).uppercased())
-                        .font(Paper.stamp)
-                        .tracking(1.5)
-                        .foregroundStyle(Paper.red)
-                }
+                Text(day == .today ? "Today" : day.date.formatted(.dateTime.weekday(.wide)))
+                    .font(Paper.heading(titleSize))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.48)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 12)
                 Button {
                     draftDate = day.date
@@ -140,8 +134,14 @@ struct JournalView: View {
             }
 
             if !followsToday {
-                Button("Back to today", systemImage: "arrow.uturn.backward") { open(.today) }
-                    .font(.subheadline.weight(.semibold))
+                Button {
+                    open(.today)
+                } label: {
+                    Label("Back to today", systemImage: "arrow.uturn.backward")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
             }
 
             if model.loading {
@@ -152,6 +152,7 @@ struct JournalView: View {
                     printFrame(day: entry.day) {
                         PhotoPreview(entry: entry, maxPixelSize: 1400)
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("View photo")
