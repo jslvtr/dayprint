@@ -157,7 +157,9 @@ struct JournalView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("View photo")
                 HStack(alignment: .center, spacing: 12) {
-                    photoPicker("Replace photo", icon: "arrow.trianglehead.clockwise")
+                    photoPicker {
+                        actionLabel("Replace photo", icon: "arrow.trianglehead.clockwise")
+                    }
                     Menu {
                         Button("Remove photo", systemImage: "trash", role: .destructive) {
                             removingPhoto = true
@@ -174,25 +176,31 @@ struct JournalView: View {
                     .accessibilityLabel("Photo actions")
                 }
             } else {
-                printFrame(day: day) {
-                    ZStack {
-                        Paper.olive
-                        RoundedRectangle(cornerRadius: 2)
-                            .strokeBorder(Paper.moss.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [5, 5]))
-                            .padding(13)
-                        VStack(spacing: 12) {
-                            Image(systemName: "photo")
-                                .font(.system(size: 38, weight: .light))
-                                .accessibilityHidden(true)
-                            Text("No photo yet")
-                                .font(.system(.title2, design: .serif, weight: .bold))
+                photoPicker { [day] in
+                    printFrame(day: day) {
+                        ZStack {
+                            Paper.olive
+                            RoundedRectangle(cornerRadius: 2)
+                                .strokeBorder(Paper.moss.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [5, 5]))
+                                .padding(13)
+                            VStack(spacing: 12) {
+                                Image(systemName: "photo")
+                                    .font(.system(size: 38, weight: .light))
+                                    .accessibilityHidden(true)
+                                Text("No photo yet")
+                                    .font(.system(.title2, design: .serif, weight: .bold))
+                            }
+                            .foregroundStyle(Paper.moss)
                         }
-                        .foregroundStyle(Paper.moss)
                     }
+                    .contentShape(Rectangle())
+                    .rotationEffect(.degrees(-1.5))
                 }
-                .rotationEffect(.degrees(-1.5))
                 .padding(.horizontal, 4)
-                photoPicker("Add photo", icon: "plus")
+                .accessibilityLabel("No photo yet. Add photo")
+                photoPicker {
+                    actionLabel("Add photo", icon: "plus")
+                }
             }
         }
     }
@@ -415,7 +423,7 @@ struct JournalView: View {
         }
     }
 
-    private func printFrame<Contents: View>(
+    nonisolated private func printFrame<Contents: View>(
         day: JournalDay, compact: Bool = false, ratio: CGFloat = 1,
         @ViewBuilder contents: () -> Contents
     ) -> some View {
@@ -439,10 +447,10 @@ struct JournalView: View {
         .shadow(color: Paper.ink.opacity(0.13), radius: 6, x: 1, y: 3)
     }
 
-    private func photoPicker(_ title: String, icon: String) -> some View {
-        PhotosPicker(selection: $pickerItem, matching: .images, preferredItemEncoding: .current) {
-            actionLabel(title, icon: icon)
-        }
+    private func photoPicker<PickerLabel: View>(
+        @ViewBuilder label: @Sendable () -> PickerLabel
+    ) -> some View {
+        PhotosPicker(selection: $pickerItem, matching: .images, preferredItemEncoding: .current, label: label)
         .buttonStyle(.plain)
         .disabled(model.working)
         .opacity(model.working ? 0.55 : 1)
