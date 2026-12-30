@@ -1,0 +1,22 @@
+.DS_Store
+
+# Xcode and Swift build output
+DerivedData/
+build/
+.build/
+*.xcresult
+*.xcarchive
+*.ipa
+
+# Per-user Xcode state and signing files
+xcuserdata/
+*.xcuserstate
+*.mobileprovision
+*.p12
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local.xcconfig
