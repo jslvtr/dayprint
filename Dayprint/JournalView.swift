@@ -222,6 +222,7 @@ struct JournalView: View {
                     PhotoPreview(entry: entry, maxPixelSize: 1400)
                 }
                 .contentShape(Rectangle())
+                .modifier(PrintTilt())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("View photo")
@@ -522,5 +523,14 @@ struct JournalView: View {
 
     private func refreshToday() {
         if followsToday { day = .today }
+    }
+}
+
+private struct PrintTilt: ViewModifier {
+    // Keep the same tilt as the page scrolls into view and becomes centered.
+    @State private var degrees = Double.random(in: -2.5...2.5)
+
+    func body(content: Content) -> some View {
+        content.rotationEffect(.degrees(degrees))
     }
 }
